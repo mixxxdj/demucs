@@ -44,17 +44,15 @@ if __name__ == '__main__':
     print(f"Converting {model_name} to ONNX format...")
 
     # Export the core model to ONNX
-    try:
-        torch.onnx.export(
-            core_model,
-            dummy_input,
-            str(onnx_file_path),
-            export_params=True,
-            opset_version=17,
-            do_constant_folding=True,
-            input_names=['input'],
-            output_names=['output'],
-        )
-        print(f"Model successfully converted to ONNX format at {onnx_file_path}")
-    except Exception as e:
-        print("Error during ONNX export:", e)
+    torch.onnx.export(
+        core_model,
+        dummy_input,
+        str(onnx_file_path),
+        export_params=True,
+        external_data=False,
+        opset_version=18,
+        do_constant_folding=True,
+        input_names=['input'],
+        output_names=['output'],
+    )
+    print(f"Model successfully converted to ONNX format at {onnx_file_path}")
