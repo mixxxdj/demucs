@@ -36,9 +36,14 @@ jobs:
         python3 -m venv env
         . env/bin/activate
         pip install .
-        pip install onnx onnxruntime onnxscript
+        pip install onnx onnxruntime onnxscript soundfile
         ./scripts/convert-pth-to-onnx.py ./output
       name: Build
+
+    - run: |
+        . env/bin/activate
+        ./scripts/validate-onnx.py ./output/htdemucs.onnx ./test.mp3
+      name: Validate
 
     - run: |
         if ! gh release view --repo "${{ github.repository }}" "${RELEASE_NAME}" &> /dev/null
