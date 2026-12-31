@@ -49,4 +49,5 @@ jobs:
     - name: Compute the SDR
       run: |
         . env/bin/activate
-        ./scripts/benchmark-sdr.py ./output/htdemucs.onnx ./musdb/test --min-sdr 7.9
+        ./scripts/benchmark-sdr.py ./output/htdemucs.onnx ./musdb/test \
+          --min-drums 9.55 --min-bass 8.57 --min-other 5.03 --min-vocals 8.45 --min-all 7.9

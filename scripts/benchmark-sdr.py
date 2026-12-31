@@ -32,7 +32,9 @@ def main():
     parser.add_argument('clips', type=Path, help='directory with the .stem.mp4 files')
     parser.add_argument('--provider', default='CPUExecutionProvider',
                         help='ONNX Runtime ExecutionProvider to use')
-    parser.add_argument('--min-sdr', type=float, help='fail if the mean SDR is lower')
+    for name in STEMS + ['all']:
+        parser.add_argument(f'--min-{name}', type=float, metavar='SDR',
+                            help=f'fail if the mean SDR of {name} is lower')
     args = parser.parse_args()
 
     clips = sorted(args.clips.glob('*.stem.mp4'))
@@ -60,13 +62,17 @@ def main():
                        for i in range(len(STEMS))])
         print(clip.name, ' '.join(f'{score:.2f}' for score in scores[-1]), flush=True)
 
-    means = np.mean(scores, axis=0)
+    means = dict(zip(STEMS, np.mean(scores, axis=0)))
+    means['all'] = np.mean(scores)
+    failed = []
     print(f'\nMean SDR of {len(clips)} clips with {args.provider}')
-    for stem, mean in zip(STEMS, means):
-        print(f'{stem:8} {mean:.3f} dB')
-    print(f'{"all":8} {means.mean():.3f} dB')
-    if args.min_sdr is not None and not means.mean() >= args.min_sdr:
-        sys.exit(f'The mean SDR is lower than {args.min_sdr} dB')
+    for name, mean in means.items():
+        limit = getattr(args, f'min_{name}')
+        print(f'{name:8} {mean:.3f} dB' + (f' (min {limit})' if limit is not None else ''))
+        if limit is not None and not mean >= limit:
+            failed.append(name)
+    if failed:
+        sys.exit(f'The mean SDR is too low: {", ".join(failed)}')
 
 
 if __name__ == '__main__':
