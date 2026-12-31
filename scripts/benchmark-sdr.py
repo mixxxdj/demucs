@@ -20,9 +20,11 @@ def read_stream(path, index):
 
 
 def compute_sdr(reference, estimate):
+    delta = 1e-7
     reference = reference.astype(np.float64)
-    noise = ((reference - estimate) ** 2).sum()
-    return 10 * np.log10((reference ** 2).sum() / noise)
+    signal = (reference ** 2).sum() + delta
+    noise = ((reference - estimate) ** 2).sum() + delta
+    return 10 * np.log10(signal / noise)
 
 
 def main():
