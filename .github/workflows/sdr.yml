@@ -1,0 +1,53 @@
+name: sdr
+on:
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'demucs/**'
+      - 'scripts/**'
+      - 'requirements_minimal.txt'
+      - '.github/workflows/sdr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  musdb-clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: ${{ github.repository == 'mixxxdj/demucs' || github.event_name == 'workflow_dispatch' }}
+    env:
+      MUSDB_URL: https://github.com/sigsep/sigsep-mus-db/releases/download/v0.4.0/MUSDB18-7-STEMS.zip
+      MUSDB_SHA256: 365f66acffc57282e474a4c24b32afec3678258c50b8d45646ac849b0a287df3
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.13
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y ffmpeg
+        python3 -m venv env
+        . env/bin/activate
+        pip install .
+        pip install onnx onnxruntime onnxscript
+
+    - name: Export the model
+      run: |
+        . env/bin/activate
+        ./scripts/convert-pth-to-onnx.py ./output
+
+    - name: Download the MUSDB18 clips
+      run: |
+        curl --fail --location --retry 3 -o musdb.zip "$MUSDB_URL"
+        echo "$MUSDB_SHA256  musdb.zip" | sha256sum --check
+        unzip -q musdb.zip 'test/*' -d musdb
+
+    - name: Compute the SDR
+      run: |
+        . env/bin/activate
+        ./scripts/benchmark-sdr.py ./output/htdemucs.onnx ./musdb/test \
+          --min-drums 9.55 --min-bass 8.57 --min-other 5.03 --min-vocals 8.45 --min-all 7.9
