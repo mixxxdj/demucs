@@ -99,7 +99,8 @@ def create_sin_embedding_cape(
         log_lambdas = np.random.uniform(
             -np.log(max_scale), +np.log(max_scale), size=[1, batch_size, 1]
         )
-        pos = (pos + delta + delta_local) * np.exp(log_lambdas)
+        pos = ((pos + torch.from_numpy(delta) + torch.from_numpy(delta_local))
+               * torch.from_numpy(np.exp(log_lambdas)))
 
     pos = pos.to(device)
 
